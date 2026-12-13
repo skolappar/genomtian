@@ -157,7 +157,7 @@ function ritaLinje(n) {
 }
 
 /* ---------- ekvation med pulserande tom ruta ---------- */
-function ritaEkvation(text, y, storlek, puls) {
+function ritaEkvation(text, y, storlek, puls, svar) {
   const delar = text.split('▢');
   const font = '800 ' + Math.round(storlek) + 'px system-ui, -apple-system, sans-serif';
   ctx.font = font;
@@ -166,7 +166,10 @@ function ritaEkvation(text, y, storlek, puls) {
   const efter = delar[1] || '';
   const bf = ctx.measureText(fore).width;
   const be = ctx.measureText(efter).width;
-  const boxW = storlek * 0.78, boxH = storlek * 1.02;
+  /* once answered, the box holds the answer (wide enough for two digits) */
+  const fylld = svar !== undefined && svar !== null;
+  const boxW = fylld ? Math.max(storlek * 0.78, ctx.measureText(String(svar)).width + storlek * 0.3) : storlek * 0.78;
+  const boxH = storlek * 1.02;
   const tot = bf + boxW + be;
   let x = (L.w - tot) / 2;
   ctx.fillStyle = '#2C2A26';
@@ -182,6 +185,11 @@ function ritaEkvation(text, y, storlek, puls) {
   ctx.setLineDash(puls ? [] : [8, 6]);
   ctx.stroke();
   ctx.setLineDash([]);
+  if (fylld) {
+    ctx.fillStyle = '#4F8F52'; ctx.textAlign = 'center';
+    ctx.fillText(String(svar), x + boxW / 2, y);
+    ctx.textAlign = 'left';
+  }
   x += boxW;
   ctx.fillStyle = '#2C2A26';
   ctx.fillText(efter, x, y);
@@ -243,7 +251,7 @@ function rita() {
 
   /* ekvationen */
   const eqStor = Math.min(w * 0.085, h * 0.10, 66);
-  ritaEkvation(steg.text, L.eqY, eqStor, S.fas === 'spela');
+  ritaEkvation(steg.text, L.eqY, eqStor, S.fas === 'spela', S.fas === 'ratt' ? steg.ratt : null);
 
   /* förklaringen efter rätt svar (också för den som spelar utan ljud) */
   if (S.fas === 'ratt') {
@@ -302,10 +310,20 @@ function startaNiva(nr) {
   startaUppgift(0);
 }
 
+/* Three cards in rising order around the right number, the window moved at random so the
+   right card is not always the middle one (it was, in every second step). */
+function kortVal(ratt) {
+  const start = Math.max(1, ratt - Math.floor(Math.random() * 3));
+  return [start, start + 1, start + 2];
+}
+
 function startaUppgift(idx) {
   const lista = indexFor(S.niva);
   S.i = idx;
   S.iGlobal = lista[idx];
+  const uu = D.uppgifter[S.iGlobal];
+  uu.steg1.val = kortVal(uu.steg1.ratt);
+  uu.steg2.val = kortVal(uu.steg2.ratt);
   S.steg = 0;
   S.forsok = 0;
   S.fas = 'spela';
